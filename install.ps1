@@ -36,9 +36,17 @@ try {
   }
 
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+  # Stop any running gur / gur-code background server locking the binary on Windows
+  Get-Process -Name "gur", "gur-code" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 400
+
   $gurExe = Join-Path $InstallDir "gur.exe"
   Copy-Item $bin.FullName $gurExe -Force
-  Copy-Item $bin.FullName (Join-Path $InstallDir "gur-code.exe") -Force
+  try {
+    Copy-Item $bin.FullName (Join-Path $InstallDir "gur-code.exe") -Force
+  } catch {
+    # Legacy gur-code.exe may still be releasing file handle; gur.exe is primary
+  }
 
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
   if ($userPath -notlike "*$InstallDir*") {

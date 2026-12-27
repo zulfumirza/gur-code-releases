@@ -1,7 +1,8 @@
 param(
   [string]$Version = "",
   [string]$Repo = "zulfumirza/gur-code-releases",
-  [string]$InstallDir = (Join-Path $HOME ".gur-code\bin")
+  [string]$InstallDir = (Join-Path $HOME ".gur-code\bin"),
+  [switch]$NoLaunch
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,27 +26,36 @@ New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 
 try {
   $zipPath = Join-Path $tmp $asset
-  Write-Host "Downloading Gur Code (windows-$arch) from $Repo..."
+  Write-Host "Gur Code indiriliyor (windows-$arch)..."
   Invoke-WebRequest -Uri $url -OutFile $zipPath -UseBasicParsing
 
   Expand-Archive -Path $zipPath -DestinationPath $tmp -Force
-  $bin = Get-ChildItem -Path $tmp -Recurse -File | Where-Object { $_.Name -in @("gur-code.exe", "opencode.exe") } | Select-Object -First 1
+  $bin = Get-ChildItem -Path $tmp -Recurse -File | Where-Object { $_.Name -in @("gur.exe", "gur-code.exe", "opencode.exe") } | Select-Object -First 1
   if (-not $bin) {
-    throw "Could not find gur-code.exe in $asset"
+    throw "Could not find gur.exe in $asset"
   }
 
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+  $gurExe = Join-Path $InstallDir "gur.exe"
+  Copy-Item $bin.FullName $gurExe -Force
   Copy-Item $bin.FullName (Join-Path $InstallDir "gur-code.exe") -Force
-  Copy-Item $bin.FullName (Join-Path $InstallDir "gur.exe") -Force
 
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
   if ($userPath -notlike "*$InstallDir*") {
     [Environment]::SetEnvironmentVariable("Path", "$InstallDir;$userPath", "User")
   }
+  if ($env:Path -notlike "*$InstallDir*") {
+    $env:Path = "$InstallDir;$env:Path"
+  }
 
   Write-Host ""
-  Write-Host "Gur Code installed to $InstallDir\gur-code.exe"
-  Write-Host "Restart PowerShell, then set `$env:GUR_CODE_API_KEY and run: gur-code"
+  Write-Host "Gur Code kuruldu: $gurExe"
+  Write-Host "Sonraki acilislarda sadece 'gur' yazmaniz yeterli."
+  Write-Host ""
 } finally {
   Remove-Item -Path $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+if (-not $NoLaunch) {
+  & (Join-Path $InstallDir "gur.exe")
 }

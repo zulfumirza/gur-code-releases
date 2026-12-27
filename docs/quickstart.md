@@ -20,19 +20,24 @@
   irm https://raw.githubusercontent.com/zulfumirza/gur-code-releases/main/install.ps1 | iex
   ```
 
-### Çalıştırma
+### Çalıştırma & İlk Kurulum
+Kurulum tamamlanınca **`gur`** otomatik olarak açılır ve şunları sorar:
+1. **Tema** (Gur Dark, Gur Light, Tokyo Night, Catppuccin, Vercel, Dracula, Nord, Gruvbox)
+2. **Yazı & Başlık Stili** (Modern, Geniş Display, Teknik Terminal, Minimal)
+3. **Bağlantı Yöntemi** (Gur AI aboneliği ile `gur.chat` bağlantısı veya kendi OpenAI / Anthropic / Gemini / özel API anahtarınız)
+
+Sonraki tüm açılışlarda terminalde yalnızca `gur` yazmanız yeterlidir. Kurulum sihirbazını yeniden açmak için:
 ```bash
-export GUR_CODE_API_KEY="gur_..."
-gur-code
+gur setup
 ```
 
 İsteğe bağlı ortam değişkenleri:
-- `GUR_CODE_API_KEY`: Gur AI API anahtarınız (tanımlıysa `gur/gur-coder` otomatik varsayılan model olur).
+- `GUR_CODE_API_KEY`: Gur AI API anahtarınız (kurulumda kaydedilen anahtarı geçici olarak geçersiz kılar).
 - `GUR_CODE_URL`: Özel sunucu adresi (varsayılan: `https://gur.chat`).
 
 ### Güncelleme
 ```bash
-gur-code upgrade
+gur upgrade
 ```
 
 ---

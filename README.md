@@ -19,10 +19,11 @@ irm https://raw.githubusercontent.com/zulfumirza/gur-code-releases/main/install.
 ```
 
 ### İlk Çalıştırma
+Kurulum tamamlandığında **`gur`** otomatik olarak başlar ve 3 adımlı ilk kurulum sihirbazı (tema, yazı stili ve Gur AI aboneliği / API anahtarı) açılır. Sonraki tüm kullanımlarda terminalde sadece:
 ```bash
-export GUR_CODE_API_KEY="gur_..."   # gur.chat → Ayarlar → Gur Code
-gur-code
+gur
 ```
+yazmanız yeterlidir. Ayarları istediğiniz zaman `gur setup` komutuyla değiştirebilirsiniz.
 
 ---
 

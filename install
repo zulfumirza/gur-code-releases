@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO="${GUR_CODE_REPO:-zulfumirza/gur-code-releases}"
+INSTALL_DIR="${GUR_CODE_INSTALL_DIR:-$HOME/.gur-code/bin}"
+VERSION=""
+NO_MODIFY_PATH=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -v|--version)
+      VERSION="${2:-}"
+      shift 2
+      ;;
+    --no-modify-path)
+      NO_MODIFY_PATH=true
+      shift
+      ;;
+    -h|--help)
+      cat <<'EOF'
+Gur Code CLI Installer
+
+Usage:
+  curl -fsSL https://raw.githubusercontent.com/zulfumirza/gur-code-releases/main/install | bash
+
+Options:
+  -v, --version <ver>   Install a specific release tag (e.g. 1.0.0)
+  --no-modify-path      Do not edit shell profile files
+EOF
+      exit 0
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+
+OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+ARCH="$(uname -m)"
+
+case "$OS" in
+  darwin) PLATFORM="darwin" ;;
+  linux)  PLATFORM="linux" ;;
+  *)
+    echo "Unsupported OS: $OS (use install.ps1 on Windows)" >&2
+    exit 1
+    ;;
+esac
+
+case "$ARCH" in
+  arm64|aarch64) ARCH_NAME="arm64" ;;
+  x86_64|amd64)  ARCH_NAME="x64" ;;
+  *)
+    echo "Unsupported CPU architecture: $ARCH" >&2
+    exit 1
+    ;;
+esac
+
+ASSET="gur-code-${PLATFORM}-${ARCH_NAME}.tar.gz"
+if [[ -n "$VERSION" ]]; then
+  TAG="${VERSION#v}"
+  URL="https://github.com/${REPO}/releases/download/v${TAG}/${ASSET}"
+else
+  URL="https://github.com/${REPO}/releases/latest/download/${ASSET}"
+fi
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+echo "Downloading Gur Code (${PLATFORM}-${ARCH_NAME}) from ${REPO}..."
+curl -fL --progress-bar "$URL" -o "${TMP_DIR}/${ASSET}"
+
+mkdir -p "$INSTALL_DIR"
+tar -xzf "${TMP_DIR}/${ASSET}" -C "$TMP_DIR"
+
+BIN_SRC="$(find "$TMP_DIR" -type f \( -name 'gur-code' -o -name 'opencode' \) | head -n 1)"
+if [[ -z "$BIN_SRC" ]]; then
+  echo "Could not locate gur-code binary inside ${ASSET}" >&2
+  exit 1
+fi
+
+install -m 755 "$BIN_SRC" "${INSTALL_DIR}/gur-code"
+ln -sf "${INSTALL_DIR}/gur-code" "${INSTALL_DIR}/gur"
+ln -sf "${INSTALL_DIR}/gur-code" "${INSTALL_DIR}/opencode"
+
+if [[ "$NO_MODIFY_PATH" != "true" ]]; then
+  LINE="export PATH=\"${INSTALL_DIR}:\$PATH\""
+  for RC in "$HOME/.zshrc" "$HOME/.bashrc"; do
+    if [[ -f "$RC" ]] && ! grep -Fq "$INSTALL_DIR" "$RC"; then
+      printf '\n# Gur Code CLI\n%s\n' "$LINE" >> "$RC"
+    fi
+  done
+fi
+
+echo ""
+echo "Gur Code installed to ${INSTALL_DIR}/gur-code (aliases: gur, opencode)"
+echo ""
+echo "Next steps:"
+echo "  1. Open Gur AI -> Ayarlar -> Gur Code -> Anahtar olustur"
+echo "  2. Run:"
+echo "       export PATH=\"${INSTALL_DIR}:\$PATH\""
+echo "       export GUR_CODE_API_KEY=\"<anahtar>\""
+echo "       gur-code"
